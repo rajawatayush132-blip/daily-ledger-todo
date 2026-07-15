@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Daily Ledger — Task Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f2ecd8;
+    --ink: #1b2b22;
+    --ink-soft: #3d4d3f;
+    --ledger-green: #1b2b22;
+    --ledger-green-light: #24392b;
+    --brass: #c9a227;
+    --brass-dim: #a68a2b;
+    --rose: #b5533c;
+    --rule: rgba(27, 43, 34, 0.18);
+    --rule-dark: rgba(242, 236, 216, 0.14);
+    --shadow: rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ledger-green);
+    color: var(--paper);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(201,162,39,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(201,162,39,0.05), transparent 45%);
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px 80px;
+  }
+
+  .ledger {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  /* ---- Header ---- */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 3px double var(--brass-dim);
+    padding-bottom: 18px;
+    margin-bottom: 4px;
+  }
+
+  .title-block h1 {
+    font-family: 'Special Elite', monospace;
+    font-size: 2rem;
+    letter-spacing: 0.5px;
+    margin: 0 0 4px 0;
+    color: var(--paper);
+  }
+
+  .title-block .subtitle {
+    font-size: 0.72rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--brass);
+    opacity: 0.85;
+  }
+
+  .date-stamp {
+    font-family: 'Special Elite', monospace;
+    font-size: 0.85rem;
+    color: var(--brass);
+    text-align: right;
+    border: 1px solid var(--brass-dim);
+    padding: 6px 10px;
+    transform: rotate(-2deg);
+    opacity: 0.9;
+    white-space: nowrap;
+  }
+
+  /* ---- Balance strip ---- */
+  .balance-strip {
+    display: flex;
+    gap: 0;
+    margin: 18px 0 22px;
+    border: 1px solid var(--rule-dark);
+    font-size: 0.72rem;
+  }
+
+  .balance-cell {
+    flex: 1;
+    padding: 10px 14px;
+    border-right: 1px solid var(--rule-dark);
+  }
+  .balance-cell:last-child { border-right: none; }
+
+  .balance-cell .label {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--brass);
+    opacity: 0.8;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .balance-cell .value {
+    font-family: 'Special Elite', monospace;
+    font-size: 1.15rem;
+    color: var(--paper);
+  }
+
+  /* ---- Entry form ---- */
+  .entry-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .entry-row input[type="text"] {
+    flex: 1;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--brass-dim);
+    padding: 12px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .entry-row input[type="text"]::placeholder {
+    color: var(--ink-soft);
+    opacity: 0.55;
+  }
+
+  .entry-row input[type="text"]:focus {
+    box-shadow: 0 0 0 2px var(--brass);
+  }
+
+  .entry-row button {
+    background: var(--brass);
+    color: var(--ledger-green);
+    border: none;
+    padding: 0 20px;
+    font-family: 'Special Elite', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .entry-row button:hover { background: #ddb63a; }
+  .entry-row button:active { transform: translateY(1px); }
+  .entry-row button:focus-visible,
+  .filter-tab:focus-visible,
+  .entry-row input:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  /* ---- Filter tabs ---- */
+  .filter-tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+
+  .filter-tab {
+    font-family: 'Special Elite', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    background: var(--ledger-green-light);
+    color: var(--paper);
+    opacity: 0.55;
+    border: 1px solid var(--rule-dark);
+    border-bottom: none;
+    padding: 9px 16px;
+    cursor: pointer;
+  }
+
+  .filter-tab.active {
+    opacity: 1;
+    background: var(--paper);
+    color: var(--ledger-green);
+    border-color: var(--brass-dim);
+  }
+
+  /* ---- Task table ---- */
+  .task-table {
+    border: 1px solid var(--brass-dim);
+    background: rgba(242,236,216,0.02);
+  }
+
+  .table-head {
+    display: grid;
+    grid-template-columns: 40px 1fr 90px 44px;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--brass);
+    opacity: 0.75;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule-dark);
+  }
+
+  #task-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-height: 60px;
+  }
+
+  .task-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 90px 44px;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule-dark);
+    position: relative;
+    animation: entry-fade 0.25s ease;
+  }
+
+  @keyframes entry-fade {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .task-row:last-child { border-bottom: none; }
+
+  .task-check {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--brass);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .task-check:checked {
+    background: var(--brass);
+  }
+  .task-check:checked::after {
+    content: "✓";
+    position: absolute;
+    top: -3px;
+    left: 2px;
+    font-size: 13px;
+    color: var(--ledger-green);
+    font-weight: 700;
+  }
+
+  .task-text-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .task-text {
+    font-size: 0.92rem;
+    color: var(--paper);
+    word-break: break-word;
+    padding-right: 8px;
+    background: transparent;
+    border: none;
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    outline: none;
+  }
+
+  input.task-text {
+    background: rgba(201,162,39,0.08);
+    border-bottom: 1px dashed var(--brass);
+    padding: 2px 4px;
+  }
+
+  .task-row.completed .task-text {
+    color: var(--paper);
+    opacity: 0.35;
+    text-decoration: line-through;
+    text-decoration-color: var(--rose);
+  }
+
+  .stamp {
+    position: absolute;
+    top: -6px;
+    right: 6px;
+    font-family: 'Special Elite', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 2px;
+    color: var(--rose);
+    border: 1.5px solid var(--rose);
+    padding: 1px 6px;
+    transform: rotate(-8deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .task-row.completed .stamp {
+    opacity: 0.85;
+    transform: rotate(-8deg) scale(1);
+  }
+
+  .task-meta {
+    font-size: 0.68rem;
+    color: var(--brass);
+    opacity: 0.6;
+    text-align: right;
+    padding-right: 10px;
+    white-space: nowrap;
+  }
+
+  .task-delete {
+    background: none;
+    border: none;
+    color: var(--rose);
+    font-size: 1rem;
+    cursor: pointer;
+    justify-self: center;
+    opacity: 0.7;
+    line-height: 1;
+    padding: 4px;
+  }
+  .task-delete:hover { opacity: 1; }
+
+  .empty-state {
+    padding: 42px 20px;
+    text-align: center;
+    font-family: 'Special Elite', monospace;
+    font-size: 0.85rem;
+    color: var(--brass);
+    opacity: 0.55;
+    letter-spacing: 1px;
+  }
+
+  footer {
+    margin-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.7rem;
+    color: var(--paper);
+    opacity: 0.5;
+  }
+
+  .clear-completed {
+    background: none;
+    border: 1px solid var(--rule-dark);
+    color: var(--paper);
+    opacity: 0.7;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .clear-completed:hover { opacity: 1; border-color: var(--rose); color: var(--rose); }
+
+  @media (max-width: 480px) {
+    .table-head, .task-row { grid-template-columns: 34px 1fr 44px; }
+    .task-meta { display: none; }
+    .date-stamp { display: none; }
+    .title-block h1 { font-size: 1.5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .task-row, .stamp { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ledger">
+  <header>
+    <div class="title-block">
+      <h1>The Daily Ledger</h1>
+      <div class="subtitle">Task Journal &amp; Entries</div>
+    </div>
+    <div class="date-stamp" id="date-stamp"></div>
+  </header>
+
+  <div class="balance-strip">
+    <div class="balance-cell">
+      <span class="label">Open</span>
+      <span class="value" id="stat-open">0</span>
+    </div>
+    <div class="balance-cell">
+      <span class="label">Closed</span>
+      <span class="value" id="stat-closed">0</span>
+    </div>
+    <div class="balance-cell">
+      <span class="label">Total Entries</span>
+      <span class="value" id="stat-total">0</span>
+    </div>
+  </div>
+
+  <form class="entry-row" id="entry-form">
+    <input type="text" id="entry-input" placeholder="Enter a new item…" autocomplete="off" maxlength="200" aria-label="New task description">
+    <button type="submit">Post Entry</button>
+  </form>
+
+  <div class="filter-tabs" role="tablist" aria-label="Filter tasks">
+    <button class="filter-tab active" data-filter="all" role="tab" aria-selected="true">All</button>
+    <button class="filter-tab" data-filter="active" role="tab" aria-selected="false">Active</button>
+    <button class="filter-tab" data-filter="completed" role="tab" aria-selected="false">Completed</button>
+  </div>
+
+  <div class="task-table">
+    <div class="table-head">
+      <span></span>
+      <span>Description</span>
+      <span>Logged</span>
+      <span></span>
+    </div>
+    <ul id="task-list"></ul>
+  </div>
+
+  <footer>
+    <span id="footer-note">Saved automatically to this browser.</span>
+    <button class="clear-completed" id="clear-completed">Clear Completed</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "daily-ledger-tasks";
+
+  /** @type {{id:string, text:string, completed:boolean, createdAt:number}[]} */
+  let tasks = [];
+  let currentFilter = "all"; // all | active | completed
+  let editingId = null;
+
+  const listEl = document.getElementById("task-list");
+  const formEl = document.getElementById("entry-form");
+  const inputEl = document.getElementById("entry-input");
+  const filterTabs = document.querySelectorAll(".filter-tab");
+  const statOpen = document.getElementById("stat-open");
+  const statClosed = document.getElementById("stat-closed");
+  const statTotal = document.getElementById("stat-total");
+  const clearBtn = document.getElementById("clear-completed");
+  const dateStamp = document.getElementById("date-stamp");
+
+  // ---------- Persistence ----------
+  function loadTasks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      tasks = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(tasks)) tasks = [];
+    } catch (err) {
+      console.error("Could not read saved tasks:", err);
+      tasks = [];
+    }
+  }
+
+  function saveTasks() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (err) {
+      console.error("Could not save tasks:", err);
+    }
+  }
+
+  // ---------- Helpers ----------
+  function makeId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function formatTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function getFilteredTasks() {
+    if (currentFilter === "active") return tasks.filter(t => !t.completed);
+    if (currentFilter === "completed") return tasks.filter(t => t.completed);
+    return tasks;
+  }
+
+  // ---------- CRUD ----------
+  function addTask(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    tasks.unshift({
+      id: makeId(),
+      text: trimmed,
+      completed: false,
+      createdAt: Date.now()
+    });
+    saveTasks();
+    render();
+  }
+
+  function toggleTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      task.completed = !task.completed;
+      saveTasks();
+      render();
+    }
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    saveTasks();
+    render();
+  }
+
+  function updateTaskText(id, newText) {
+    const trimmed = newText.trim();
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    if (trimmed) {
+      task.text = trimmed;
+    }
+    saveTasks();
+    editingId = null;
+    render();
+  }
+
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.completed);
+    saveTasks();
+    render();
+  }
+
+  // ---------- Rendering ----------
+  function render() {
+    const filtered = getFilteredTasks();
+    listEl.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "empty-state";
+      empty.textContent =
+        currentFilter === "completed" ? "No entries closed yet." :
+        currentFilter === "active" ? "No open entries. Ledger is clear." :
+        "No entries posted. Add your first item above.";
+      listEl.appendChild(empty);
+    } else {
+      const frag = document.createDocumentFragment();
+      filtered.forEach(task => {
+        const li = document.createElement("li");
+        li.className = "task-row" + (task.completed ? " completed" : "");
+        li.dataset.id = task.id;
+
+        const isEditing = editingId === task.id;
+
+        li.innerHTML = `
+          <input type="checkbox" class="task-check" ${task.completed ? "checked" : ""} aria-label="Mark complete">
+          <div class="task-text-wrap">
+            ${
+              isEditing
+                ? `<input type="text" class="task-text" value="${escapeHtml(task.text)}" maxlength="200">`
+                : `<span class="task-text">${escapeHtml(task.text)}</span>`
+            }
+            <span class="stamp">DONE</span>
+          </div>
+          <span class="task-meta">${formatTime(task.createdAt)}</span>
+          <button class="task-delete" aria-label="Delete task" title="Delete">✕</button>
+        `;
+        frag.appendChild(li);
+      });
+      listEl.appendChild(frag);
+
+      if (editingId) {
+        const editInput = listEl.querySelector(`.task-row[data-id="${editingId}"] input.task-text`);
+        if (editInput) {
+          editInput.focus();
+          editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+        }
+      }
+    }
+
+    statTotal.textContent = tasks.length;
+    statClosed.textContent = tasks.filter(t => t.completed).length;
+    statOpen.textContent = tasks.filter(t => !t.completed).length;
+  }
+
+  // ---------- Event delegation ----------
+  listEl.addEventListener("click", function (e) {
+    const row = e.target.closest(".task-row");
+    if (!row) return;
+    const id = row.dataset.id;
+
+    if (e.target.classList.contains("task-delete")) {
+      deleteTask(id);
+      return;
+    }
+
+    if (e.target.classList.contains("task-text") && e.target.tagName === "SPAN") {
+      editingId = id;
+      render();
+      return;
+    }
+  });
+
+  listEl.addEventListener("change", function (e) {
+    if (e.target.classList.contains("task-check")) {
+      const row = e.target.closest(".task-row");
+      if (row) toggleTask(row.dataset.id);
+    }
+  });
+
+  listEl.addEventListener("keydown", function (e) {
+    if (e.target.classList.contains("task-text") && e.target.tagName === "INPUT") {
+      const row = e.target.closest(".task-row");
+      if (!row) return;
+      if (e.key === "Enter") {
+        updateTaskText(row.dataset.id, e.target.value);
+      } else if (e.key === "Escape") {
+        editingId = null;
+        render();
+      }
+    }
+  });
+
+  listEl.addEventListener("blur", function (e) {
+    if (e.target.classList.contains("task-text") && e.target.tagName === "INPUT") {
+      const row = e.target.closest(".task-row");
+      if (row) updateTaskText(row.dataset.id, e.target.value);
+    }
+  }, true);
+
+  formEl.addEventListener("submit", function (e) {
+    e.preventDefault();
+    addTask(inputEl.value);
+    inputEl.value = "";
+    inputEl.focus();
+  });
+
+  filterTabs.forEach(tab => {
+    tab.addEventListener("click", function () {
+      filterTabs.forEach(t => {
+        t.classList.remove("active");
+        t.setAttribute("aria-selected", "false");
+      });
+      tab.classList.add("active");
+      tab.setAttribute("aria-selected", "true");
+      currentFilter = tab.dataset.filter;
+      editingId = null;
+      render();
+    });
+  });
+
+  clearBtn.addEventListener("click", clearCompleted);
+
+  // ---------- Init ----------
+  dateStamp.textContent = new Date().toLocaleDateString(undefined, {
+    weekday: "short", month: "short", day: "numeric", year: "numeric"
+  });
+
+  loadTasks();
+  render();
+})();
+</script>
+
+</body>
+</html>
